@@ -3,6 +3,11 @@ import dbConnect from '@/lib/mongodb';
 import NguoiDung from '@/models/NguoiDung';
 
 export async function POST(request: NextRequest) {
+  // Seed XÓA toàn bộ tài khoản rồi tạo lại admin mặc định — không được chạy trên production
+  // (không cần đăng nhập nên ai gọi được cũng chiếm được quyền admin). Chỉ mở khi đặt CHO_PHEP_SEED=true.
+  if (process.env.NODE_ENV === 'production' && process.env.CHO_PHEP_SEED !== 'true') {
+    return NextResponse.json({ message: 'Not found' }, { status: 404 });
+  }
   try {
     await dbConnect();
 
