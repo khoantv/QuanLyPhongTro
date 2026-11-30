@@ -44,6 +44,13 @@ yarn-error.log*
 # vercel
 .vercel
 
+# database backups (local)
+/backups/*.archive.gz
+!/backups/.gitkeep
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Bản sao lưu DB (chứa dữ liệu khách thuê)
+backups/

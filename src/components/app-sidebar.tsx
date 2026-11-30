@@ -55,6 +55,14 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
             title: "Khách thuê",
             url: "/dashboard/khach-thue",
           },
+          {
+            title: "Phương tiện",
+            url: "/dashboard/phuong-tien",
+          },
+          {
+            title: "Tài sản",
+            url: "/dashboard/tai-san",
+          },
         ],
       },
       {
@@ -71,8 +79,16 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
             url: "/dashboard/hoa-don",
           },
           {
+            title: "Bảng thu tiền",
+            url: "/dashboard/bang-thu-tien",
+          },
+          {
             title: "Thanh toán",
             url: "/dashboard/thanh-toan",
+          },
+          {
+            title: "Thu / Chi",
+            url: "/dashboard/thu-chi",
           },
         ],
       },
@@ -88,6 +104,10 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
           {
             title: "Thông báo",
             url: "/dashboard/thong-bao",
+          },
+          {
+            title: "Lịch sử Zalo",
+            url: "/dashboard/zalo-history",
           },
           {
             title: "Xem Web",
@@ -107,6 +127,10 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
           {
             title: "Cài đặt",
             url: "/dashboard/cai-dat",
+          },
+          {
+            title: "Cài đặt phiếu thu",
+            url: "/dashboard/cai-dat-hoa-don",
           },
         ],
       },

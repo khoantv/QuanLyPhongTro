@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { dauNgayVN } from '@/lib/ky-thu';
+import HoaDon from '@/models/HoaDon';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import dbConnect from '@/lib/mongodb';
@@ -31,7 +33,7 @@ const hopDongSchema = z.object({
   chiSoNuocBanDau: z.number().min(0, 'Chỉ số nước ban đầu phải lớn hơn hoặc bằng 0'),
   phiDichVu: z.array(phiDichVuSchema).optional(),
   fileHopDong: z.string().optional(),
-  trangThai: z.enum(['hoatDong', 'hetHan', 'daHuy']).optional(),
+  trangThai: z.enum(['hoatDong', 'hetHan', 'daHuy', 'daThanhLy']).optional(),
 });
 
 // Schema cho partial update (chỉ cập nhật một số trường)
@@ -109,6 +111,22 @@ export async function PUT(
       );
     }
 
+    if (validatedData.trangThai === 'daThanhLy' && existingHopDong.trangThai !== 'daThanhLy') {
+      return NextResponse.json(
+        { message: 'Dùng chức năng Chuyển phòng / Trả phòng để thanh lý hợp đồng' },
+        { status: 400 }
+      );
+    }
+
+    // Hợp đồng đã thanh lý (chuyển / trả phòng) không được mở lại hay đổi phòng — dữ liệu chốt sẽ sai
+    if (existingHopDong.trangThai === 'daThanhLy'
+      && ((validatedData.trangThai && validatedData.trangThai !== 'daThanhLy') || validatedData.phong || validatedData.ngayBatDau)) {
+      return NextResponse.json(
+        { message: 'Hợp đồng đã thanh lý — không thể mở lại, đổi phòng hay đổi ngày bắt đầu' },
+        { status: 400 }
+      );
+    }
+
     // Nếu có cập nhật phòng, kiểm tra phòng tồn tại
     if (validatedData.phong) {
       const phong = await Phong.findById(validatedData.phong);
@@ -146,7 +164,10 @@ export async function PUT(
     
     // Xử lý ngày tháng
     if (validatedData.ngayBatDau) {
-      updateData.ngayBatDau = new Date(validatedData.ngayBatDau);
+      updateData.ngayBatDau = dauNgayVN(validatedData.ngayBatDau);
+      // Chưa lập hóa đơn hàng tháng nào thì mốc tiền phòng đi theo ngày bắt đầu mới
+      const daCoHoaDon = await HoaDon.exists({ hopDong: id, loaiHoaDon: { $ne: 'chotPhong' } });
+      if (!daCoHoaDon) updateData.daThuTienPhongDen = updateData.ngayBatDau;
     }
     if (validatedData.ngayKetThuc) {
       updateData.ngayKetThuc = new Date(validatedData.ngayKetThuc);

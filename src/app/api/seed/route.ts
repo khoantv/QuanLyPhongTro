@@ -3,6 +3,11 @@ import dbConnect from '@/lib/mongodb';
 import NguoiDung from '@/models/NguoiDung';
 
 export async function POST(request: NextRequest) {
+  // Seed XÓA toàn bộ tài khoản rồi tạo lại admin mặc định — không được chạy trên production
+  // (không cần đăng nhập nên ai gọi được cũng chiếm được quyền admin). Chỉ mở khi đặt CHO_PHEP_SEED=true.
+  if (process.env.NODE_ENV === 'production' && process.env.CHO_PHEP_SEED !== 'true') {
+    return NextResponse.json({ message: 'Not found' }, { status: 404 });
+  }
   try {
     await dbConnect();
 
@@ -16,13 +21,13 @@ export async function POST(request: NextRequest) {
       // Vietnamese fields
       ten: 'Admin',
       email: 'admin@example.com',
-      matKhau: '123456',
+      matKhau: 'admin123',
       soDienThoai: '0326132124',
       vaiTro: 'admin',
       trangThai: 'hoatDong',
       // English fields (required for compatibility)
       name: 'Admin',
-      password: '123456',
+      password: 'admin123',
       phone: '0326132124',
       role: 'admin',
       isActive: true,

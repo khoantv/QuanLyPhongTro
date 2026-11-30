@@ -5,6 +5,7 @@ import { useRouter, useParams } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { MoneyInput } from '@/components/ui/money-input';
 import {
   Select,
   SelectContent,
@@ -24,8 +25,13 @@ import {
   Wrench,
   Calculator
 } from 'lucide-react';
-import { HoaDon, HopDong, Phong, KhachThue } from '@/types';
+import { HoaDon, HopDong, Phong, KhachThue, PhiDichVu, KhoanGiamTru } from '@/types';
+import { PhiDichVuEditor, GiamTruEditor, lamTron1000 } from '@/components/hoa-don/khoan-thu-editor';
+import { tinhTrangThaiHoaDon } from '@/lib/cong-no/phan-bo';
+import { dauNgayVN } from '@/lib/ky-thu';
+import { Checkbox } from '@/components/ui/checkbox';
 import { toast } from 'sonner';
+import { danhDauDuLieuThayDoi } from '@/hooks/use-cache';
 
 // Helper functions
 const getPhongName = (phongId: string | Phong, phongList: Phong[]) => {
@@ -64,6 +70,16 @@ export default function ChinhSuaHoaDonPage() {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
 
+  const [noKyTruocLuu, setNoKyTruocLuu] = useState(0);
+  const [khauTruLuu, setKhauTruLuu] = useState(true);
+  const [khauTru, setKhauTru] = useState(true);
+  const [truocHoaDon, setTruocHoaDon] = useState({ no: 0, thua: 0 });
+  const [phuongAn, setPhuongAn] = useState({
+    coTru: { daThanhToan: 0, daKhauTru: 0 },
+    khongTru: { daThanhToan: 0, daKhauTru: 0 },
+  });
+  // Giữ số đã lưu; chỉ tính lại khi người dùng đổi lựa chọn khấu trừ
+  const noKyTruoc = khauTru === khauTruLuu ? noKyTruocLuu : truocHoaDon.no - (khauTru ? truocHoaDon.thua : 0);
   const [formData, setFormData] = useState({
     maHoaDon: '',
     hopDong: '',
@@ -80,7 +96,8 @@ export default function ChinhSuaHoaDonPage() {
     soNuoc: 0,
     chiSoNuocBanDau: 0,
     chiSoNuocCuoiKy: 0,
-    phiDichVu: [] as Array<{ten: string, gia: number}>,
+    phiDichVu: [] as PhiDichVu[],
+    khoanGiamTru: [] as KhoanGiamTru[],
     tongTien: 0,
     daThanhToan: 0,
     conLai: 0,
@@ -89,7 +106,11 @@ export default function ChinhSuaHoaDonPage() {
     ghiChu: '',
   });
 
-  const [newPhiDichVu, setNewPhiDichVu] = useState({ ten: '', gia: 0 });
+  const [lamTron, setLamTron] = useState(false);
+
+  useEffect(() => {
+    fetch('/api/cai-dat-hoa-don').then(r => r.json()).then(r => { if (r.success) setLamTron(Boolean(r.data.lamTronHoaDon)); }).catch(() => undefined);
+  }, []);
 
   useEffect(() => {
     if (hoaDonId) {
@@ -134,15 +155,22 @@ export default function ChinhSuaHoaDonPage() {
             chiSoNuocBanDau: hoaDonItem.chiSoNuocBanDau ?? 0,
             chiSoNuocCuoiKy: hoaDonItem.chiSoNuocCuoiKy ?? 0,
             phiDichVu: hoaDonItem.phiDichVu || [],
+            khoanGiamTru: hoaDonItem.khoanGiamTru || [],
             tongTien: hoaDonItem.tongTien || 0,
-            daThanhToan: hoaDonItem.daThanhToan || 0,
+            daThanhToan: (hoaDonItem.khauTruTienThua !== false ? hoaDonItem.phuongAnKhauTru?.coTru : hoaDonItem.phuongAnKhauTru?.khongTru)?.daThanhToan ?? hoaDonItem.daThanhToan ?? 0,
             conLai: hoaDonItem.conLai || 0,
             trangThai: hoaDonItem.trangThai || 'chuaThanhToan',
-            hanThanhToan: hoaDonItem.hanThanhToan ? 
-              (typeof hoaDonItem.hanThanhToan === 'string' ? (hoaDonItem.hanThanhToan as string).split('T')[0] : 
-               new Date(hoaDonItem.hanThanhToan as Date).toISOString().split('T')[0]) : '',
+            // Ngày theo giờ VN — cắt chuỗi UTC sẽ lùi hạn một ngày mỗi lần lưu
+            hanThanhToan: hoaDonItem.hanThanhToan
+              ? new Date(hoaDonItem.hanThanhToan).toLocaleDateString('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' })
+              : '',
             ghiChu: hoaDonItem.ghiChu || '',
           });
+          setNoKyTruocLuu(hoaDonItem.noKyTruoc ?? 0);
+          setKhauTruLuu(hoaDonItem.khauTruTienThua !== false);
+          setKhauTru(hoaDonItem.khauTruTienThua !== false);
+          if (hoaDonItem.phuongAnKhauTru) setPhuongAn(hoaDonItem.phuongAnKhauTru);
+          setTruocHoaDon({ no: hoaDonItem.noConLaiKyTruoc ?? 0, thua: hoaDonItem.tienThuaKyTruoc ?? 0 });
         } else {
           toast.error('Không tìm thấy hóa đơn');
           router.push('/dashboard/hoa-don');
@@ -188,8 +216,10 @@ export default function ChinhSuaHoaDonPage() {
     const tienDienTinh = soDien * giaDien;
     const tienNuocTinh = soNuoc * giaNuoc;
     
-    const total = formData.tienPhong + tienDienTinh + tienNuocTinh + totalPhiDichVu;
-    const conLai = total - formData.daThanhToan;
+    const totalGiamTru = formData.khoanGiamTru.reduce((sum: number, g) => sum + (g.soTien || 0), 0);
+    const truocLamTron = formData.tienPhong + tienDienTinh + tienNuocTinh + totalPhiDichVu - totalGiamTru;
+    const total = lamTron ? lamTron1000(truocLamTron) : truocLamTron;
+    const conLai = Math.max(0, total - formData.daThanhToan);
     
     setFormData(prev => ({
       ...prev,
@@ -204,7 +234,23 @@ export default function ChinhSuaHoaDonPage() {
 
   useEffect(() => {
     calculateTotal();
-  }, [formData.tienPhong, formData.chiSoDienBanDau, formData.chiSoDienCuoiKy, formData.chiSoNuocBanDau, formData.chiSoNuocCuoiKy, formData.phiDichVu, formData.daThanhToan, formData.hopDong, hopDongList]);
+  }, [formData.tienPhong, formData.chiSoDienBanDau, formData.chiSoDienCuoiKy, formData.chiSoNuocBanDau, formData.chiSoNuocCuoiKy, formData.phiDichVu, formData.khoanGiamTru, formData.daThanhToan, formData.hopDong, hopDongList, lamTron]);
+
+  // Phần khấu trừ tiền thừa không phải là một lần thu tiền
+  const daKhauTru = Math.min(formData.daThanhToan, (khauTru ? phuongAn.coTru : phuongAn.khongTru).daKhauTru);
+  const daThuThucTe = formData.daThanhToan - daKhauTru;
+  const trangThaiXemTruoc = tinhTrangThaiHoaDon(
+    formData.tongTien,
+    formData.daThanhToan,
+    formData.hanThanhToan ? dauNgayVN(formData.hanThanhToan) : null,
+    new Date(),
+    daKhauTru,
+  ).trangThai;
+
+  // Mở từ Bảng thu tiền (?ve=bang-thu-tien) thì lưu / hủy xong quay lại đúng tháng của bảng đó
+  const quayVe = () => (new URLSearchParams(window.location.search).get('ve') === 'bang-thu-tien'
+    ? `/dashboard/bang-thu-tien?thang=${formData.thang}&nam=${formData.nam}`
+    : '/dashboard/hoa-don');
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -213,6 +259,7 @@ export default function ChinhSuaHoaDonPage() {
     try {
       const requestData = {
         ...formData,
+        ...(khauTru !== khauTruLuu ? { khauTruTienThua: khauTru } : {}),
         id: hoaDonId
       };
       
@@ -229,9 +276,9 @@ export default function ChinhSuaHoaDonPage() {
       if (response.ok) {
         const result = await response.json();
         // Xóa cache
-        sessionStorage.removeItem('hoa-don-data');
+        danhDauDuLieuThayDoi();
         toast.success(result.message || 'Hóa đơn đã được cập nhật thành công');
-        router.replace('/dashboard/hoa-don');
+        router.replace(quayVe());
         router.refresh();
       } else {
         const errorData = await response.json();
@@ -243,23 +290,6 @@ export default function ChinhSuaHoaDonPage() {
     } finally {
       setSubmitting(false);
     }
-  };
-
-  const addPhiDichVu = () => {
-    if (newPhiDichVu.ten && newPhiDichVu.gia > 0) {
-      setFormData(prev => ({
-        ...prev,
-        phiDichVu: [...prev.phiDichVu, { ...newPhiDichVu }]
-      }));
-      setNewPhiDichVu({ ten: '', gia: 0 });
-    }
-  };
-
-  const removePhiDichVu = (index: number) => {
-    setFormData(prev => ({
-      ...prev,
-      phiDichVu: prev.phiDichVu.filter((_, i) => i !== index)
-    }));
   };
 
   if (loading) {
@@ -281,7 +311,7 @@ export default function ChinhSuaHoaDonPage() {
           <Button 
             variant="outline" 
             size="icon"
-            onClick={() => router.push('/dashboard/hoa-don')}
+            onClick={() => router.push(quayVe())}
           >
             <ArrowLeft className="h-4 w-4" />
           </Button>
@@ -300,7 +330,7 @@ export default function ChinhSuaHoaDonPage() {
         <Button 
           variant="outline" 
           size="sm"
-          onClick={() => router.push('/dashboard/hoa-don')}
+          onClick={() => router.push(quayVe())}
         >
           <ArrowLeft className="h-4 w-4" />
         </Button>
@@ -350,6 +380,13 @@ export default function ChinhSuaHoaDonPage() {
               </TabsList>
 
               <TabsContent value="thong-tin" className="space-y-3 md:space-y-4 mt-4 md:mt-6">
+                {hoaDon.kyBatDau && hoaDon.kyKetThuc && (
+                  <div className="rounded-md border bg-blue-50 p-3 text-sm">
+                    📅 Kỳ thu: <strong>{new Date(hoaDon.kyBatDau).toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}</strong> – <strong>{new Date(new Date(hoaDon.kyKetThuc).getTime() - 86400000).toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}</strong>
+                    {hoaDon.loaiHoaDon === 'chotPhong' ? ' · Hóa đơn chốt phòng' : ''}
+                    <span className="block text-xs text-muted-foreground">Hợp đồng, tháng và kỳ thu không đổi được sau khi lập — muốn đổi hãy xóa hóa đơn (nếu là hóa đơn mới nhất) rồi lập lại.</span>
+                  </div>
+                )}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-4">
                   <div className="space-y-1">
                     <Label htmlFor="maHoaDon" className="text-xs md:text-sm">Mã hóa đơn</Label>
@@ -368,7 +405,7 @@ export default function ChinhSuaHoaDonPage() {
                     <div className="text-xs text-blue-600 bg-blue-50 px-2 py-1 rounded mb-1">
                       {hopDongList.filter(hd => hd.trangThai === 'hoatDong').length} hợp đồng hoạt động
                     </div>
-                    <Select value={formData.hopDong} onValueChange={(value) => setFormData(prev => ({ ...prev, hopDong: value }))}>
+                    <Select value={formData.hopDong} disabled onValueChange={(value) => setFormData(prev => ({ ...prev, hopDong: value }))}>
                       <SelectTrigger className="h-10">
                         <SelectValue placeholder="Chọn hợp đồng" />
                       </SelectTrigger>
@@ -426,6 +463,7 @@ export default function ChinhSuaHoaDonPage() {
                       max="12"
                       value={formData.thang}
                       onChange={(e) => setFormData(prev => ({ ...prev, thang: parseInt(e.target.value) || 1 }))}
+                      disabled
                       required
                       className="h-10 text-sm"
                     />
@@ -439,6 +477,7 @@ export default function ChinhSuaHoaDonPage() {
                       min="2020"
                       value={formData.nam}
                       onChange={(e) => setFormData(prev => ({ ...prev, nam: parseInt(e.target.value) || new Date().getFullYear() }))}
+                      disabled
                       required
                       className="h-10 text-sm"
                     />
@@ -460,12 +499,10 @@ export default function ChinhSuaHoaDonPage() {
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-1">
                     <Label htmlFor="tienPhong" className="text-sm">Tiền phòng (VNĐ)</Label>
-                    <Input
+                    <MoneyInput
                       id="tienPhong"
-                      type="number"
-                      min="0"
                       value={formData.tienPhong}
-                      onChange={(e) => setFormData(prev => ({ ...prev, tienPhong: parseInt(e.target.value) || 0 }))}
+                      onChange={(v) => setFormData(prev => ({ ...prev, tienPhong: v ?? 0 }))}
                       required
                       className="h-10 text-sm"
                     />
@@ -476,12 +513,12 @@ export default function ChinhSuaHoaDonPage() {
                     <Input
                       id="daThanhToan"
                       type="number"
-                      min="0"
-                      value={formData.daThanhToan}
-                      onChange={(e) => setFormData(prev => ({ ...prev, daThanhToan: parseInt(e.target.value) || 0 }))}
-                      required
+                      value={daThuThucTe}
+                      readOnly
+                      disabled
                       className="h-10 text-sm"
                     />
+                    <p className="text-xs text-muted-foreground">Tự tính từ các lần thu tiền — ghi nhận ở trang Thanh toán.</p>
                   </div>
                 </div>
               </TabsContent>
@@ -532,11 +569,10 @@ export default function ChinhSuaHoaDonPage() {
                   
                   <div className="space-y-1">
                     <Label htmlFor="tienDien" className="text-sm">Tiền điện (VNĐ)</Label>
-                    <Input
+                    <MoneyInput
                       id="tienDien"
-                      type="number"
-                      min="0"
                       value={formData.tienDien}
+                      onChange={() => undefined}
                       disabled
                       className="bg-gray-50 h-10"
                     />
@@ -590,11 +626,10 @@ export default function ChinhSuaHoaDonPage() {
                   
                   <div className="space-y-1">
                     <Label htmlFor="tienNuoc" className="text-sm">Tiền nước (VNĐ)</Label>
-                    <Input
+                    <MoneyInput
                       id="tienNuoc"
-                      type="number"
-                      min="0"
                       value={formData.tienNuoc}
+                      onChange={() => undefined}
                       disabled
                       className="bg-gray-50 h-10"
                     />
@@ -602,57 +637,22 @@ export default function ChinhSuaHoaDonPage() {
                 </div>
               </TabsContent>
 
-              <TabsContent value="dich-vu" className="space-y-4 mt-6">
-                <h3 className="text-base font-semibold">🔧 Phí dịch vụ</h3>
-                
-                {formData.phiDichVu.length > 0 && (
-                  <div className="space-y-2">
-                    {formData.phiDichVu.map((phi, index) => (
-                      <div key={index} className="flex items-center justify-between p-2 bg-gray-50 rounded border">
-                        <span className="text-sm font-medium">{phi.ten}</span>
-                        <div className="flex items-center gap-2">
-                          <span className="text-sm text-blue-600 font-medium">{phi.gia.toLocaleString('vi-VN')} VNĐ</span>
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={() => removePhiDichVu(index)}
-                            className="h-7 px-2 text-xs"
-                          >
-                            ✕
-                          </Button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-                
+              <TabsContent value="dich-vu" className="space-y-6 mt-6">
                 <div className="space-y-2">
-                  <Label className="text-sm">Thêm phí dịch vụ</Label>
-                  <div className="flex gap-2">
-                    <Input
-                      placeholder="Tên dịch vụ"
-                      value={newPhiDichVu.ten}
-                      onChange={(e) => setNewPhiDichVu(prev => ({ ...prev, ten: e.target.value }))}
-                      className="flex-1 h-9"
-                    />
-                    <Input
-                      placeholder="Giá"
-                      type="number"
-                      min="0"
-                      value={newPhiDichVu.gia}
-                      onChange={(e) => setNewPhiDichVu(prev => ({ ...prev, gia: parseInt(e.target.value) || 0 }))}
-                      className="w-24 h-9"
-                    />
-                    <Button 
-                      type="button" 
-                      onClick={addPhiDichVu}
-                      disabled={!newPhiDichVu.ten || newPhiDichVu.gia <= 0}
-                      className="h-9 px-3 text-sm"
-                    >
-                      +
-                    </Button>
-                  </div>
+                  <h3 className="text-base font-semibold">🔧 Phí dịch vụ & khoản thu khác</h3>
+                  <PhiDichVuEditor
+                    value={formData.phiDichVu}
+                    onChange={(phiDichVu) => setFormData(prev => ({ ...prev, phiDichVu }))}
+                    giaThueGoiY={hopDongList.find(hd => hd._id === formData.hopDong)?.giaThue}
+                    ngayThuGoiY={hopDongList.find(hd => hd._id === formData.hopDong)?.ngayThanhToan}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <h3 className="text-base font-semibold">➖ Giảm trừ</h3>
+                  <GiamTruEditor
+                    value={formData.khoanGiamTru}
+                    onChange={(khoanGiamTru) => setFormData(prev => ({ ...prev, khoanGiamTru }))}
+                  />
                 </div>
               </TabsContent>
 
@@ -665,7 +665,7 @@ export default function ChinhSuaHoaDonPage() {
                   </div>
                   <div className="text-center">
                     <div className="text-xs text-gray-600 mb-1">Đã thanh toán</div>
-                    <div className="text-lg font-bold text-green-600">{formData.daThanhToan.toLocaleString('vi-VN')} VNĐ</div>
+                    <div className="text-lg font-bold text-green-600">{daThuThucTe.toLocaleString('vi-VN')} VNĐ</div>
                   </div>
                   <div className="text-center">
                     <div className="text-xs text-gray-600 mb-1">Còn lại</div>
@@ -675,10 +675,35 @@ export default function ChinhSuaHoaDonPage() {
                   </div>
                 </div>
 
+                {lamTron && <p className="text-xs text-muted-foreground">Tổng tiền đã làm tròn đến 1.000đ theo Cài đặt phiếu thu.</p>}
+                {truocHoaDon.thua > 0 && hoaDon.loaiHoaDon !== 'chotPhong' && (
+                  <label className="flex items-start gap-2 cursor-pointer rounded-lg border p-3 text-sm">
+                    <Checkbox
+                      checked={khauTru}
+                      onCheckedChange={(v) => {
+                        const chon = Boolean(v);
+                        setKhauTru(chon);
+                        setFormData(prev => ({ ...prev, daThanhToan: (chon ? phuongAn.coTru : phuongAn.khongTru).daThanhToan }));
+                      }}
+                      className="mt-0.5"
+                    />
+                    <span>
+                      Khấu trừ tiền thừa kỳ trước <strong className="text-emerald-700">{truocHoaDon.thua.toLocaleString('vi-VN')}đ</strong> vào hóa đơn này
+                      <span className="block text-xs text-muted-foreground">Bỏ chọn: khách trả đủ tiền hóa đơn, tiền thừa vẫn giữ lại cho khách.</span>
+                    </span>
+                  </label>
+                )}
+                {noKyTruoc !== 0 && (
+                  <div className="flex flex-wrap justify-between gap-2 rounded-lg border p-3 text-sm">
+                    <span>{noKyTruoc > 0 ? 'Nợ kỳ trước' : 'Tiền thừa kỳ trước'}: <strong className={noKyTruoc > 0 ? 'text-red-600' : 'text-emerald-600'}>{noKyTruoc.toLocaleString('vi-VN')} VNĐ</strong></span>
+                    <span>Tổng cần thanh toán: <strong>{(formData.tongTien + noKyTruoc).toLocaleString('vi-VN')} VNĐ</strong></span>
+                  </div>
+                )}
+
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <Label htmlFor="trangThai" className="text-sm">Trạng thái</Label>
-                    <Select value={formData.trangThai} onValueChange={(value) => setFormData(prev => ({ ...prev, trangThai: value as 'chuaThanhToan' | 'daThanhToanMotPhan' | 'daThanhToan' | 'quaHan' }))}>
+                    <Select value={trangThaiXemTruoc} disabled onValueChange={(value) => setFormData(prev => ({ ...prev, trangThai: value as 'chuaThanhToan' | 'daThanhToanMotPhan' | 'daThanhToan' | 'quaHan' }))}>
                       <SelectTrigger className="h-10">
                         <SelectValue placeholder="Chọn trạng thái" />
                       </SelectTrigger>
@@ -709,7 +734,7 @@ export default function ChinhSuaHoaDonPage() {
                     type="button" 
                     variant="outline"
                     size="sm"
-                    onClick={() => router.push('/dashboard/hoa-don')}
+                    onClick={() => router.push(quayVe())}
                     disabled={submitting}
                     className="w-full sm:w-auto sm:min-w-[80px]"
                   >

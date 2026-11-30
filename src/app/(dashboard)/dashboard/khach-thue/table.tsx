@@ -44,6 +44,10 @@ import {
   Key,
   Check,
   X,
+  Wallet,
+  HandCoins,
+  Lock,
+  LockOpen,
 } from "lucide-react"
 import {
   ColumnDef,
@@ -62,6 +66,8 @@ import {
 } from "@tanstack/react-table"
 
 import { Badge } from "@/components/ui/badge"
+import { ZaloFollowBadge } from "@/components/zalo-follow-badge"
+import { SoDuBadge } from "@/components/cong-no/so-du"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import {
@@ -139,9 +145,13 @@ function DragHandle({ id }: { id: string }) {
 }
 
 type KhachThueTableProps = {
+  congNo?: Record<string, number>
+  onCongNo?: (khachThue: KhachThue) => void
+  onThuTien?: (khachThue: KhachThue) => void
   onView?: (khachThue: KhachThue) => void
   onEdit: (khachThue: KhachThue) => void
   onDelete: (id: string) => void
+  onToggleKhoa?: (khachThue: KhachThue) => void
   actionLoading: string | null
 }
 
@@ -195,7 +205,7 @@ const createColumns = (props: KhachThueTableProps): ColumnDef<KhachThue>[] => [
     accessorKey: "soDienThoai",
     header: "Liên hệ",
     cell: ({ row }) => (
-      <div className="min-w-40">
+      <div className="min-w-40 space-y-1">
         <div className="flex items-center gap-2 text-sm">
           <Phone className="h-3 w-3 text-muted-foreground" />
           {row.original.soDienThoai}
@@ -206,6 +216,7 @@ const createColumns = (props: KhachThueTableProps): ColumnDef<KhachThue>[] => [
             {row.original.email}
           </div>
         )}
+        <ZaloFollowBadge daQuanTamOA={row.original.daQuanTamOA} compact />
       </div>
     ),
   },
@@ -250,7 +261,7 @@ const createColumns = (props: KhachThueTableProps): ColumnDef<KhachThue>[] => [
     accessorKey: "phongDangThue",
     header: "Phòng đang thuê",
     cell: ({ row }) => {
-      const khachThue = row.original as any;
+      const khachThue = row.original;
       const hopDong = khachThue.hopDongHienTai;
       
       if (!hopDong || !hopDong.phong) {
@@ -289,7 +300,7 @@ const createColumns = (props: KhachThueTableProps): ColumnDef<KhachThue>[] => [
     accessorKey: "matKhau",
     header: "Tài khoản",
     cell: ({ row }) => {
-      const khachThue = row.original as any;
+      const khachThue = row.original;
       const hasPassword = !!khachThue.matKhau;
       
       return (
@@ -313,7 +324,32 @@ const createColumns = (props: KhachThueTableProps): ColumnDef<KhachThue>[] => [
   {
     accessorKey: "trangThai",
     header: "Trạng thái",
-    cell: ({ row }) => getStatusBadge(row.original.trangThai),
+    cell: ({ row }) => (
+      <div className="flex flex-wrap items-center gap-1">
+        {getStatusBadge(row.original.trangThai)}
+        {row.original.khoaTaiKhoan && (
+          <Badge variant="outline" className="gap-1 border-red-200 text-red-700" title="Tài khoản đăng nhập đã bị khóa">
+            <Lock className="h-3 w-3" />
+            Đã khóa
+          </Badge>
+        )}
+      </div>
+    ),
+  },
+  {
+    id: "congNo",
+    accessorFn: (row) => props.congNo?.[row._id!] ?? 0,
+    header: "Công nợ",
+    cell: ({ row }) => (
+      <button
+        type="button"
+        className="cursor-pointer"
+        onClick={() => props.onCongNo?.(row.original)}
+        title="Xem công nợ"
+      >
+        <SoDuBadge soDu={props.congNo ? (props.congNo[row.original._id!] ?? 0) : null} />
+      </button>
+    ),
   },
   {
     id: "actions",
@@ -336,10 +372,32 @@ const createColumns = (props: KhachThueTableProps): ColumnDef<KhachThue>[] => [
               Xem chi tiết
             </DropdownMenuItem>
           )}
+          {props.onCongNo && (
+            <DropdownMenuItem onClick={() => props.onCongNo!(row.original)}>
+              <Wallet className="mr-2 h-4 w-4" />
+              Công nợ
+            </DropdownMenuItem>
+          )}
+          {props.onThuTien && (
+            <DropdownMenuItem onClick={() => props.onThuTien!(row.original)}>
+              <HandCoins className="mr-2 h-4 w-4" />
+              Thu tiền
+            </DropdownMenuItem>
+          )}
           <DropdownMenuItem onClick={() => props.onEdit(row.original)}>
             <Edit className="mr-2 h-4 w-4" />
             Chỉnh sửa
           </DropdownMenuItem>
+          {props.onToggleKhoa && (
+            <DropdownMenuItem
+              onClick={() => props.onToggleKhoa!(row.original)}
+              disabled={props.actionLoading === `khoa-${row.original._id}`}
+            >
+              {row.original.khoaTaiKhoan
+                ? <><LockOpen className="mr-2 h-4 w-4" />Mở khóa tài khoản</>
+                : <><Lock className="mr-2 h-4 w-4" />Khóa tài khoản</>}
+            </DropdownMenuItem>
+          )}
           <DropdownMenuSeparator />
           <DropdownMenuItem 
             className="text-destructive"
@@ -387,10 +445,12 @@ type KhachThueDataTableProps = KhachThueTableProps & {
   onSearchChange?: (value: string) => void
   selectedTrangThai?: string
   onTrangThaiChange?: (value: string) => void
+  congNoFilter?: string
+  onCongNoFilterChange?: (value: string) => void
 }
 
 export function KhachThueDataTable(props: KhachThueDataTableProps) {
-  const { data: initialData, searchTerm, onSearchChange, selectedTrangThai, onTrangThaiChange, ...tableProps } = props
+  const { data: initialData, searchTerm, onSearchChange, selectedTrangThai, onTrangThaiChange, congNoFilter, onCongNoFilterChange, ...tableProps } = props
   const [data, setData] = React.useState(() => initialData)
   const [rowSelection, setRowSelection] = React.useState({})
   const [columnVisibility, setColumnVisibility] =
@@ -488,6 +548,18 @@ export function KhachThueDataTable(props: KhachThueDataTableProps) {
               <SelectItem value="chuaThue">Chưa thuê</SelectItem>
             </SelectContent>
           </Select>
+          {onCongNoFilterChange && (
+            <Select value={congNoFilter || 'all'} onValueChange={onCongNoFilterChange}>
+              <SelectTrigger className="w-full sm:w-[170px]">
+                <SelectValue placeholder="Công nợ" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Mọi công nợ</SelectItem>
+                <SelectItem value="dangNo">Đang nợ</SelectItem>
+                <SelectItem value="tienThua">Có tiền thừa</SelectItem>
+              </SelectContent>
+            </Select>
+          )}
         </div>
         
         {/* Tùy chỉnh cột bên phải */}

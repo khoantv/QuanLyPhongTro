@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { useCache } from '@/hooks/use-cache';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { MoneyInput } from '@/components/ui/money-input';
 import { Badge } from '@/components/ui/badge';
 import {
   Dialog,
@@ -52,6 +53,7 @@ import { PhongImageUpload } from '@/components/ui/phong-image-upload';
 import { DeleteConfirmPopover } from '@/components/ui/delete-confirm-popover';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { toast } from 'sonner';
+import { HopDongHienTai, type HopDongHienTaiPhong } from '@/components/phong/hop-dong-hien-tai';
 
 export default function PhongPage() {
   const cache = useCache<{
@@ -71,7 +73,7 @@ export default function PhongPage() {
   const [viewingImages, setViewingImages] = useState<string[]>([]);
   const [viewingPhongName, setViewingPhongName] = useState('');
   const [isTenantsViewerOpen, setIsTenantsViewerOpen] = useState(false);
-  const [viewingTenants, setViewingTenants] = useState<any[]>([]);
+  const [viewingTenants, setViewingTenants] = useState<NonNullable<Phong['hopDongHienTai']>['khachThueId']>([]);
   const [viewingTenantsPhongName, setViewingTenantsPhongName] = useState('');
 
   useEffect(() => {
@@ -103,7 +105,7 @@ export default function PhongPage() {
       if (selectedTrangThai && selectedTrangThai !== 'all') params.append('trangThai', selectedTrangThai);
       
       // Fetch phong
-      const response = await fetch(`/api/phong?${params.toString()}&limit=100`);
+      const response = await fetch(`/api/phong?${params.toString()}&limit=10000`);
       let phongData: Phong[] = [];
       if (response.ok) {
         const result = await response.json();
@@ -114,7 +116,7 @@ export default function PhongPage() {
       }
       
       // Fetch toa nha
-      const toaNhaResponse = await fetch('/api/toa-nha');
+      const toaNhaResponse = await fetch('/api/toa-nha?limit=10000');
       let toaNhaData: ToaNha[] = [];
       if (toaNhaResponse.ok) {
         const toaNhaResult = await toaNhaResponse.json();
@@ -140,7 +142,7 @@ export default function PhongPage() {
 
   const fetchToaNha = async () => {
     try {
-      const response = await fetch('/api/toa-nha');
+      const response = await fetch('/api/toa-nha?limit=10000');
       if (response.ok) {
         const result = await response.json();
         if (result.success) {
@@ -201,6 +203,26 @@ export default function PhongPage() {
     }
   };
 
+  const handleClone = async (phong: Phong) => {
+    try {
+      const response = await fetch(`/api/phong/${phong._id}/clone`, {
+        method: 'POST',
+      });
+      const result = await response.json();
+
+      if (response.ok && result.success) {
+        cache.clearCache();
+        await fetchPhong(true);
+        toast.success(result.message || 'Nhân bản phòng thành công!');
+      } else {
+        toast.error(result.message || 'Có lỗi xảy ra khi nhân bản phòng');
+      }
+    } catch (error) {
+      console.error('Error cloning phong:', error);
+      toast.error('Có lỗi xảy ra khi nhân bản phòng');
+    }
+  };
+
   const handleViewImages = (phong: Phong) => {
     if (phong.anhPhong && phong.anhPhong.length > 0) {
       setViewingImages(phong.anhPhong);
@@ -212,7 +234,7 @@ export default function PhongPage() {
   };
 
   const handleViewTenants = (phong: Phong) => {
-    const phongData = phong as any;
+    const phongData = phong;
     const hopDong = phongData.hopDongHienTai;
     
     if (hopDong && hopDong.khachThueId && hopDong.khachThueId.length > 0) {
@@ -347,11 +369,12 @@ export default function PhongPage() {
           </CardDescription>
         </CardHeader>
         <CardContent className="p-6">
-          <PhongDataTable 
+          <PhongDataTable
             data={filteredPhong}
             toaNhaList={toaNhaList}
             onEdit={handleEdit}
             onDelete={handleDelete}
+            onClone={handleClone}
             onViewImages={handleViewImages}
             onViewTenants={handleViewTenants}
             searchTerm={searchTerm}
@@ -477,7 +500,7 @@ export default function PhongPage() {
 
                     {/* Thông tin người thuê */}
                     {(() => {
-                      const phongData = phong as any;
+                      const phongData = phong;
                       const hopDong = phongData.hopDongHienTai;
                       
                       if (hopDong && hopDong.khachThueId && hopDong.khachThueId.length > 0) {
@@ -513,6 +536,16 @@ export default function PhongPage() {
                       }
                       return null;
                     })()}
+
+                    {(phong as Phong & { hopDongHienTai?: HopDongHienTaiPhong | null }).hopDongHienTai && (
+                      <div className="mb-3 rounded-md border p-2">
+                        <HopDongHienTai
+                          hopDong={(phong as Phong & { hopDongHienTai?: HopDongHienTaiPhong | null }).hopDongHienTai}
+                          phongId={phong._id!}
+                          compact
+                        />
+                      </div>
+                    )}
 
                     {phong.anhPhong && phong.anhPhong.length > 0 && (
                       <div className="mb-3">
@@ -564,6 +597,15 @@ export default function PhongPage() {
                         >
                           <Edit className="h-3.5 w-3.5 mr-1" />
                           Sửa
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => handleClone(phong)}
+                          className="text-purple-600 hover:text-purple-700 hover:bg-purple-50"
+                          title="Nhân bản phòng"
+                        >
+                          <Copy className="h-3.5 w-3.5" />
                         </Button>
                         <DeleteConfirmPopover
                           onConfirm={() => handleDelete(phong._id!)}
@@ -789,17 +831,30 @@ function PhongForm({
       const url = phong ? `/api/phong/${phong._id}` : '/api/phong';
       const method = phong ? 'PUT' : 'POST';
 
+      // Đổi giá phòng đang có hợp đồng: hỏi có áp dụng cho hợp đồng hiện tại không
+      // (hóa đơn tính tiền phòng theo giá trong hợp đồng, không theo giá phòng)
+      const capNhatGiaHopDong =
+        !!phong?.hopDongHienTai &&
+        Number(formData.giaThue) !== Number(phong.giaThue) &&
+        confirm(
+          `Phòng ${phong.maPhong} đang có hợp đồng.\n\n` +
+          `Áp dụng giá thuê mới ${Number(formData.giaThue).toLocaleString('vi-VN')}đ cho hợp đồng hiện tại? ` +
+          `Hóa đơn từ kỳ tới sẽ tính theo giá mới.\n\n` +
+          `OK = cập nhật cả hợp đồng · Hủy = chỉ đổi giá phòng (áp dụng cho hợp đồng sau)`
+        );
+
       const response = await fetch(url, {
         method,
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify(formData),
+        body: JSON.stringify({ ...formData, capNhatGiaHopDong }),
       });
 
       if (response.ok) {
         const result = await response.json();
         if (result.success) {
+          if (result.soHopDongCapNhatGia) toast.success(result.message);
           onSuccess();
         } else {
           toast.error(result.message || 'Có lỗi xảy ra');
@@ -875,11 +930,14 @@ function PhongForm({
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="trong" className="text-sm">Trống</SelectItem>
-                  <SelectItem value="daDat" className="text-sm">Đã đặt</SelectItem>
-                  <SelectItem value="dangThue" className="text-sm">Đang thuê</SelectItem>
+                  <SelectItem value="daDat" className="text-sm" disabled>Đã đặt (theo hợp đồng)</SelectItem>
+                  <SelectItem value="dangThue" className="text-sm" disabled>Đang thuê (theo hợp đồng)</SelectItem>
                   <SelectItem value="baoTri" className="text-sm">Bảo trì</SelectItem>
                 </SelectContent>
               </Select>
+              <p className="text-xs text-muted-foreground">
+                &quot;Đang thuê&quot; / &quot;Đã đặt&quot; tự cập nhật theo hợp đồng. Phòng Bảo trì giữ nguyên tới khi bạn chọn lại Trống hoặc tạo hợp đồng.
+              </p>
             </div>
           </div>
 
@@ -936,12 +994,10 @@ function PhongForm({
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-4">
             <div className="space-y-2">
               <Label htmlFor="giaThue" className="text-sm">Giá thuê (VNĐ)</Label>
-              <Input
+              <MoneyInput
                 id="giaThue"
-                type="number"
-                min="0"
                 value={formData.giaThue}
-                onChange={(e) => setFormData(prev => ({ ...prev, giaThue: parseInt(e.target.value) || 0 }))}
+                onChange={(v) => setFormData(prev => ({ ...prev, giaThue: v ?? 0 }))}
                 required
                 className="text-sm"
               />
@@ -952,12 +1008,10 @@ function PhongForm({
             
             <div className="space-y-2">
               <Label htmlFor="tienCoc" className="text-sm">Tiền cọc (VNĐ)</Label>
-              <Input
+              <MoneyInput
                 id="tienCoc"
-                type="number"
-                min="0"
                 value={formData.tienCoc}
-                onChange={(e) => setFormData(prev => ({ ...prev, tienCoc: parseInt(e.target.value) || 0 }))}
+                onChange={(v) => setFormData(prev => ({ ...prev, tienCoc: v ?? 0 }))}
                 required
                 className="text-sm"
               />

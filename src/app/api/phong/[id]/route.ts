@@ -4,6 +4,7 @@ import { authOptions } from '@/lib/auth';
 import dbConnect from '@/lib/mongodb';
 import Phong from '@/models/Phong';
 import ToaNha from '@/models/ToaNha';
+import HopDong from '@/models/HopDong';
 import { updatePhongStatus } from '@/lib/status-utils';
 import { z } from 'zod';
 
@@ -18,6 +19,8 @@ const phongSchema = z.object({
   anhPhong: z.array(z.string()).optional(),
   tienNghi: z.array(z.string()).optional(),
   soNguoiToiDa: z.number().min(1, 'Số người tối đa phải lớn hơn 0').max(10, 'Số người tối đa không được quá 10'),
+  // Chỉ đặt tay được "Bảo trì" / "Trống"; "Đang thuê" / "Đã đặt" do hợp đồng quyết định (bị bỏ qua)
+  trangThai: z.enum(['trong', 'daDat', 'dangThue', 'baoTri']).optional(),
 });
 
 export async function GET(
@@ -93,10 +96,24 @@ export async function PUT(
       );
     }
 
+    // Trạng thái đặt tay: chỉ nhận "Bảo trì" / "Trống"
+    const { trangThai: trangThaiYeuCau, ...duLieuPhong } = validatedData;
+    const datTay = trangThaiYeuCau === 'baoTri' || trangThaiYeuCau === 'trong' ? trangThaiYeuCau : undefined;
+    if (datTay === 'baoTri') {
+      const dangCoHopDong = await HopDong.exists({ phong: id, trangThai: 'hoatDong' });
+      if (dangCoHopDong) {
+        return NextResponse.json(
+          { message: 'Phòng đang có hợp đồng hoạt động — không thể chuyển sang Bảo trì' },
+          { status: 400 }
+        );
+      }
+    }
+
     const phong = await Phong.findByIdAndUpdate(
       id,
       {
-        ...validatedData,
+        ...duLieuPhong,
+        ...(datTay ? { trangThai: datTay } : {}),
         anhPhong: validatedData.anhPhong || [],
         tienNghi: validatedData.tienNghi || [],
         // Trạng thái sẽ được cập nhật tự động dựa trên hợp đồng
@@ -111,6 +128,17 @@ export async function PUT(
       );
     }
 
+    // Áp dụng giá thuê mới cho hợp đồng đang hoạt động của phòng (khi người dùng đồng ý).
+    // Hóa đơn tính tiền phòng theo giá trong hợp đồng, không theo giá phòng.
+    let soHopDongCapNhatGia = 0;
+    if (body?.capNhatGiaHopDong === true) {
+      const kq = await HopDong.updateMany(
+        { phong: id, trangThai: 'hoatDong', giaThue: { $ne: validatedData.giaThue } },
+        { $set: { giaThue: validatedData.giaThue } }
+      );
+      soHopDongCapNhatGia = kq.modifiedCount;
+    }
+
     // Cập nhật trạng thái dựa trên hợp đồng sau khi cập nhật phòng
     await updatePhongStatus(id);
 
@@ -121,7 +149,10 @@ export async function PUT(
     return NextResponse.json({
       success: true,
       data: updatedPhong,
-      message: 'Phòng đã được cập nhật thành công',
+      soHopDongCapNhatGia,
+      message: soHopDongCapNhatGia
+        ? 'Đã cập nhật phòng và giá thuê của hợp đồng đang hoạt động'
+        : 'Phòng đã được cập nhật thành công',
     });
 
   } catch (error) {
