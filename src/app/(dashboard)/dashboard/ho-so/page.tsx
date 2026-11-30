@@ -27,6 +27,7 @@ import {
   Bell
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { DoiMatKhauForm } from '@/components/ho-so/doi-mat-khau-form';
 
 interface UserProfile {
   _id: string;
@@ -378,11 +379,7 @@ export default function ProfilePage() {
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-3 md:space-y-4 p-4 md:p-6">
-              <div className="p-3 md:p-4 border rounded-lg bg-yellow-50 border-yellow-200">
-                <p className="text-xs md:text-sm text-yellow-800">
-                  Tính năng đổi mật khẩu sẽ được cập nhật trong phiên bản tiếp theo.
-                </p>
-              </div>
+              <DoiMatKhauForm />
             </CardContent>
           </Card>
         </TabsContent>
