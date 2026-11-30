@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { matKhauMacDinhKhachThue } from '@/lib/mat-khau-mac-dinh';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import dbConnect from '@/lib/mongodb';
@@ -43,7 +44,7 @@ export async function GET(request: NextRequest) {
     const search = searchParams.get('search') || '';
     const trangThai = searchParams.get('trangThai') || '';
 
-    const query: any = {};
+    const query: Record<string, unknown> = {};
     
     if (search) {
       query.$or = [
@@ -163,8 +164,11 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Bỏ trống mật khẩu → dùng mật khẩu mặc định trong .env (nếu có) để khách đăng nhập được ngay
+    const matKhauMacDinh = validatedData.matKhau ? null : matKhauMacDinhKhachThue();
     const newKhachThue = new KhachThue({
       ...validatedData,
+      ...(matKhauMacDinh ? { matKhau: matKhauMacDinh } : {}),
       ngaySinh: new Date(validatedData.ngaySinh),
       anhCCCD: validatedData.anhCCCD || { matTruoc: '', matSau: '' },
       trangThai: 'chuaThue', // Mặc định là chưa thuê, sẽ được cập nhật tự động
@@ -178,7 +182,9 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({
       success: true,
       data: newKhachThue,
-      message: 'Khách thuê đã được tạo thành công',
+      message: matKhauMacDinh
+        ? 'Khách thuê đã được tạo — tài khoản đăng nhập dùng mật khẩu mặc định'
+        : 'Khách thuê đã được tạo thành công',
     }, { status: 201 });
 
   } catch (error) {

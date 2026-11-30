@@ -5,6 +5,7 @@ import { useRouter, useParams } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { MoneyInput } from '@/components/ui/money-input';
 import {
   Select,
   SelectContent,
@@ -541,12 +542,10 @@ export default function ChinhSuaHopDongPage() {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3 md:gap-4">
               <div className="space-y-2">
                 <Label htmlFor="giaThue" className="text-xs md:text-sm">Giá thuê (VNĐ/tháng)</Label>
-                <Input
+                <MoneyInput
                   id="giaThue"
-                  type="number"
-                  min="0"
                   value={formData.giaThue}
-                  onChange={(e) => setFormData(prev => ({ ...prev, giaThue: parseInt(e.target.value) || 0 }))}
+                  onChange={(v) => setFormData(prev => ({ ...prev, giaThue: v ?? 0 }))}
                   required
                   className="text-sm"
                 />
@@ -557,12 +556,10 @@ export default function ChinhSuaHopDongPage() {
               
               <div className="space-y-2">
                 <Label htmlFor="tienCoc" className="text-xs md:text-sm">Tiền cọc (VNĐ)</Label>
-                <Input
+                <MoneyInput
                   id="tienCoc"
-                  type="number"
-                  min="0"
                   value={formData.tienCoc}
-                  onChange={(e) => setFormData(prev => ({ ...prev, tienCoc: parseInt(e.target.value) || 0 }))}
+                  onChange={(v) => setFormData(prev => ({ ...prev, tienCoc: v ?? 0 }))}
                   required
                   className="text-sm"
                 />
@@ -603,12 +600,10 @@ export default function ChinhSuaHopDongPage() {
               
               <div className="space-y-2">
                 <Label htmlFor="giaDien" className="text-xs md:text-sm">Giá điện (VNĐ/kWh)</Label>
-                <Input
+                <MoneyInput
                   id="giaDien"
-                  type="number"
-                  min="0"
                   value={formData.giaDien}
-                  onChange={(e) => setFormData(prev => ({ ...prev, giaDien: parseInt(e.target.value) || 0 }))}
+                  onChange={(v) => setFormData(prev => ({ ...prev, giaDien: v ?? 0 }))}
                   required
                   className="text-sm"
                 />
@@ -619,12 +614,10 @@ export default function ChinhSuaHopDongPage() {
               
               <div className="space-y-2">
                 <Label htmlFor="giaNuoc" className="text-xs md:text-sm">Giá nước (VNĐ/m³)</Label>
-                <Input
+                <MoneyInput
                   id="giaNuoc"
-                  type="number"
-                  min="0"
                   value={formData.giaNuoc}
-                  onChange={(e) => setFormData(prev => ({ ...prev, giaNuoc: parseInt(e.target.value) || 0 }))}
+                  onChange={(v) => setFormData(prev => ({ ...prev, giaNuoc: v ?? 0 }))}
                   required
                   className="text-sm"
                 />
@@ -724,12 +717,10 @@ export default function ChinhSuaHopDongPage() {
                     />
                   </div>
                   <div className="w-[40%]">
-                    <Input
+                    <MoneyInput
                       placeholder="Giá"
-                      type="number"
-                      min="0"
-                      value={newPhiDichVu.gia}
-                      onChange={(e) => setNewPhiDichVu(prev => ({ ...prev, gia: parseInt(e.target.value) || 0 }))}
+                      value={newPhiDichVu.gia || null}
+                      onChange={(v) => setNewPhiDichVu(prev => ({ ...prev, gia: v ?? 0 }))}
                     />
                     {newPhiDichVu.gia > 0 && (
                       <span className="text-xs text-muted-foreground">

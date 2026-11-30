@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Plus, RotateCcw, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { MoneyInput } from '@/components/ui/money-input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -117,12 +118,11 @@ export function PhiDichVuEditor({
                 aria-label="Tên khoản"
               />
               <div className="flex items-center gap-2">
-                <Input
-                  type="number"
-                  min={0}
-                  value={Number.isFinite(phi.gia) ? phi.gia : ''}
-                  onChange={(e) => sua(i, { gia: Math.max(0, parseInt(e.target.value) || 0) })}
-                  className="h-9 w-32 text-right text-sm"
+                <MoneyInput
+                  value={Number.isFinite(phi.gia) ? phi.gia : null}
+                  onChange={(v) => sua(i, { gia: v ?? 0 })}
+                  className="h-9 text-sm"
+                  wrapperClassName="w-36 shrink-0"
                   aria-label="Số tiền"
                 />
                 <Button type="button" variant="ghost" size="icon" className="h-9 w-9 shrink-0" onClick={() => xoa(i)} title="Xóa khoản này">
@@ -183,12 +183,10 @@ export function PhiDichVuEditor({
               </div>
               <div className="space-y-1">
                 <Label className="text-xs text-muted-foreground">Số tiền 1 tháng (mặc định giá thuê)</Label>
-                <Input
-                  type="number"
-                  min={0}
-                  value={tienThangDung || ''}
-                  onChange={(e) => capNhatTinh({ tienThang: Math.max(0, parseInt(e.target.value) || 0) })}
-                  className="h-9 text-right text-sm"
+                <MoneyInput
+                  value={tienThangDung || null}
+                  onChange={(v) => capNhatTinh({ tienThang: v ?? 0 })}
+                  className="h-9 text-sm"
                 />
               </div>
             </div>
@@ -214,14 +212,13 @@ export function PhiDichVuEditor({
             onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); them(); } }}
             className="h-9 flex-1 text-sm"
           />
-          <Input
+          <MoneyInput
             placeholder="Số tiền"
-            type="number"
-            min={0}
-            value={moi.gia || ''}
-            onChange={(e) => setMoi((m) => ({ ...m, gia: Math.max(0, parseInt(e.target.value) || 0) }))}
+            value={moi.gia || null}
+            onChange={(v) => setMoi((m) => ({ ...m, gia: v ?? 0 }))}
             onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); them(); } }}
-            className="h-9 w-32 text-right text-sm"
+            className="h-9 text-sm"
+            wrapperClassName="w-36 shrink-0"
           />
           <Button type="button" onClick={them} disabled={theoNgay ? !tinh : !moi.ten.trim()} className="h-9 px-3" title="Thêm">
             <Plus className="h-4 w-4" />
@@ -255,12 +252,11 @@ export function GiamTruEditor({ value, onChange }: { value: KhoanGiamTru[]; onCh
           <Input value={g.ten} onChange={(e) => sua(i, { ten: e.target.value })} className="h-9 flex-1 text-sm" aria-label="Tên khoản giảm trừ" />
           <div className="flex items-center gap-2">
             <span className="text-sm text-emerald-700">−</span>
-            <Input
-              type="number"
-              min={0}
-              value={g.soTien || ''}
-              onChange={(e) => sua(i, { soTien: Math.max(0, parseInt(e.target.value) || 0) })}
-              className="h-9 w-32 text-right text-sm"
+            <MoneyInput
+              value={g.soTien || null}
+              onChange={(v) => sua(i, { soTien: v ?? 0 })}
+              className="h-9 text-sm"
+              wrapperClassName="w-36 shrink-0"
               aria-label="Số tiền giảm trừ"
             />
             <Button type="button" variant="ghost" size="icon" className="h-9 w-9" onClick={() => onChange(value.filter((_, j) => j !== i))} title="Xóa">
@@ -277,14 +273,13 @@ export function GiamTruEditor({ value, onChange }: { value: KhoanGiamTru[]; onCh
           onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); them(); } }}
           className="h-9 flex-1 text-sm"
         />
-        <Input
+        <MoneyInput
           placeholder="Số tiền"
-          type="number"
-          min={0}
-          value={moi.soTien || ''}
-          onChange={(e) => setMoi((m) => ({ ...m, soTien: Math.max(0, parseInt(e.target.value) || 0) }))}
+          value={moi.soTien || null}
+          onChange={(v) => setMoi((m) => ({ ...m, soTien: v ?? 0 }))}
           onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); them(); } }}
-          className="h-9 w-32 text-right text-sm"
+          className="h-9 text-sm"
+          wrapperClassName="w-36 shrink-0"
         />
         <Button type="button" variant="outline" onClick={them} disabled={!moi.ten.trim() || moi.soTien <= 0} className="h-9 px-3" title="Thêm giảm trừ">
           <Plus className="h-4 w-4" />

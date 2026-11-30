@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { MoneyInput } from '@/components/ui/money-input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -289,11 +290,11 @@ export function ThanhLyDialog({
                   </div>
                   <div className="space-y-1">
                     <Label htmlFor="tl-gia-moi">Giá thuê mới</Label>
-                    <Input id="tl-gia-moi" type="number" min={0} value={giaThueMoi} onChange={(e) => setGiaThueMoi(e.target.value)} />
+                    <MoneyInput id="tl-gia-moi" value={giaThueMoi === '' ? null : Number(giaThueMoi)} onChange={(v) => setGiaThueMoi(v === null ? '' : String(v))} />
                   </div>
                   <div className="space-y-1">
                     <Label htmlFor="tl-coc-moi">Tiền cọc hợp đồng mới</Label>
-                    <Input id="tl-coc-moi" type="number" min={0} value={tienCocMoi} onChange={(e) => setTienCocMoi(e.target.value)} />
+                    <MoneyInput id="tl-coc-moi" value={tienCocMoi === '' ? null : Number(tienCocMoi)} onChange={(v) => setTienCocMoi(v === null ? '' : String(v))} />
                     {xemTruoc && cocMoi !== tienCoc && (
                       <p className="text-xs text-amber-700">
                         {cocMoi > tienCoc ? `Khách nộp thêm ${formatVND(cocMoi - tienCoc)} cọc (ghi vào công nợ)` : `Cọc dư ${formatVND(tienCoc - cocMoi)} thành tiền thừa của khách`}

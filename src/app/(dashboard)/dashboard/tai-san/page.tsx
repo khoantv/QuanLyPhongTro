@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { MoneyInput } from '@/components/ui/money-input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
@@ -585,19 +586,17 @@ function TaiSanForm({ taiSan, phongList, toaNhaList, onClose, onSuccess }: FormP
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="space-y-2">
           <Label>Giá trị tài sản (đ) <span className="text-red-500">*</span></Label>
-          <Input
-            type="number" min={0} step={1000}
-            value={giaTri}
-            onChange={(e) => setGiaTri(e.target.value)}
+          <MoneyInput
+            value={giaTri === '' ? null : Number(giaTri)}
+            onChange={(v) => setGiaTri(v === null ? '' : String(v))}
             placeholder="0"
           />
         </div>
         <div className="space-y-2">
           <Label>Giá trị nhập vào (đ)</Label>
-          <Input
-            type="number" min={0} step={1000}
-            value={giaNhap}
-            onChange={(e) => setGiaNhap(e.target.value)}
+          <MoneyInput
+            value={giaNhap === '' ? null : Number(giaNhap)}
+            onChange={(v) => setGiaNhap(v === null ? '' : String(v))}
             placeholder="0 (tùy chọn)"
           />
         </div>

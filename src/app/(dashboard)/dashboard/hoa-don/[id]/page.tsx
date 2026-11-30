@@ -5,6 +5,7 @@ import { useRouter, useParams } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { MoneyInput } from '@/components/ui/money-input';
 import {
   Select,
   SelectContent,
@@ -498,12 +499,10 @@ export default function ChinhSuaHoaDonPage() {
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-1">
                     <Label htmlFor="tienPhong" className="text-sm">Tiền phòng (VNĐ)</Label>
-                    <Input
+                    <MoneyInput
                       id="tienPhong"
-                      type="number"
-                      min="0"
                       value={formData.tienPhong}
-                      onChange={(e) => setFormData(prev => ({ ...prev, tienPhong: parseInt(e.target.value) || 0 }))}
+                      onChange={(v) => setFormData(prev => ({ ...prev, tienPhong: v ?? 0 }))}
                       required
                       className="h-10 text-sm"
                     />
@@ -570,11 +569,10 @@ export default function ChinhSuaHoaDonPage() {
                   
                   <div className="space-y-1">
                     <Label htmlFor="tienDien" className="text-sm">Tiền điện (VNĐ)</Label>
-                    <Input
+                    <MoneyInput
                       id="tienDien"
-                      type="number"
-                      min="0"
                       value={formData.tienDien}
+                      onChange={() => undefined}
                       disabled
                       className="bg-gray-50 h-10"
                     />
@@ -628,11 +626,10 @@ export default function ChinhSuaHoaDonPage() {
                   
                   <div className="space-y-1">
                     <Label htmlFor="tienNuoc" className="text-sm">Tiền nước (VNĐ)</Label>
-                    <Input
+                    <MoneyInput
                       id="tienNuoc"
-                      type="number"
-                      min="0"
                       value={formData.tienNuoc}
+                      onChange={() => undefined}
                       disabled
                       className="bg-gray-50 h-10"
                     />

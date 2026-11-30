@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { MoneyInput } from '@/components/ui/money-input';
 import {
   Select,
   SelectContent,
@@ -588,14 +589,13 @@ export default function ThemMoiHoaDonPage() {
 
                 <div className="space-y-1">
                   <Label htmlFor="tienPhong" className="text-sm">Tiền phòng kỳ này (VNĐ)</Label>
-                  <Input
+                  <MoneyInput
                     id="tienPhong"
-                    type="number"
-                    min="0"
                     value={formData.tienPhong}
-                    onChange={(e) => setFormData(prev => ({ ...prev, tienPhong: Math.max(0, parseInt(e.target.value) || 0) }))}
+                    onChange={(v) => setFormData(prev => ({ ...prev, tienPhong: v ?? 0 }))}
                     required
-                    className="h-10 md:w-1/2"
+                    className="h-10"
+                    wrapperClassName="md:w-1/2"
                   />
                 </div>
               </TabsContent>

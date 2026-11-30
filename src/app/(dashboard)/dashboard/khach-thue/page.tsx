@@ -588,6 +588,13 @@ function KhachThueForm({
   isSubmitting: boolean;
   setIsSubmitting: (value: boolean) => void;
 }) {
+  const [coMatKhauMacDinh, setCoMatKhauMacDinh] = useState(false);
+  useEffect(() => {
+    fetch('/api/khach-thue/mat-khau-mac-dinh')
+      .then((r) => r.json())
+      .then((r) => setCoMatKhauMacDinh(Boolean(r?.data?.daCauHinh)))
+      .catch(() => undefined);
+  }, []);
   const [formData, setFormData] = useState({
     hoTen: khachThue?.hoTen || '',
     soDienThoai: khachThue?.soDienThoai || '',
@@ -767,13 +774,17 @@ function KhachThueForm({
               type="password"
               value={formData.matKhau}
               onChange={(e) => setFormData(prev => ({ ...prev, matKhau: e.target.value }))}
-              placeholder={khachThue && khachThue.matKhau ? "Để trống nếu không muốn thay đổi" : "Nhập mật khẩu (tối thiểu 6 ký tự)"}
+              placeholder={khachThue && khachThue.matKhau
+                ? "Để trống nếu không muốn thay đổi"
+                : !khachThue && coMatKhauMacDinh ? "Để trống để dùng mật khẩu mặc định" : "Nhập mật khẩu (tối thiểu 6 ký tự)"}
               className="text-sm"
             />
             <p className="text-[10px] md:text-xs text-muted-foreground">
               {khachThue && khachThue.matKhau 
                 ? "Khách thuê đã có tài khoản đăng nhập. Để trống nếu không muốn thay đổi mật khẩu."
-                : "Tạo mật khẩu để khách thuê có thể đăng nhập vào hệ thống."
+                : !khachThue && coMatKhauMacDinh
+                  ? "Để trống: tài khoản dùng mật khẩu mặc định (KHACH_THUE_MAT_KHAU_MAC_DINH trong .env)."
+                  : "Tạo mật khẩu để khách thuê có thể đăng nhập vào hệ thống."
               }
             </p>
           </div>

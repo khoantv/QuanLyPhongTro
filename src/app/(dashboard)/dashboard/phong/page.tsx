@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { useCache } from '@/hooks/use-cache';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { MoneyInput } from '@/components/ui/money-input';
 import { Badge } from '@/components/ui/badge';
 import {
   Dialog,
@@ -993,12 +994,10 @@ function PhongForm({
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-4">
             <div className="space-y-2">
               <Label htmlFor="giaThue" className="text-sm">Giá thuê (VNĐ)</Label>
-              <Input
+              <MoneyInput
                 id="giaThue"
-                type="number"
-                min="0"
                 value={formData.giaThue}
-                onChange={(e) => setFormData(prev => ({ ...prev, giaThue: parseInt(e.target.value) || 0 }))}
+                onChange={(v) => setFormData(prev => ({ ...prev, giaThue: v ?? 0 }))}
                 required
                 className="text-sm"
               />
@@ -1009,12 +1008,10 @@ function PhongForm({
             
             <div className="space-y-2">
               <Label htmlFor="tienCoc" className="text-sm">Tiền cọc (VNĐ)</Label>
-              <Input
+              <MoneyInput
                 id="tienCoc"
-                type="number"
-                min="0"
                 value={formData.tienCoc}
-                onChange={(e) => setFormData(prev => ({ ...prev, tienCoc: parseInt(e.target.value) || 0 }))}
+                onChange={(v) => setFormData(prev => ({ ...prev, tienCoc: v ?? 0 }))}
                 required
                 className="text-sm"
               />

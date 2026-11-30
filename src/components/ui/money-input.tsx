@@ -12,6 +12,8 @@ type Props = Omit<React.InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChan
   onChange: (value: number | null) => void;
   /** Hậu tố hiển thị cuối ô, mặc định "đ" */
   donVi?: string;
+  /** Class cho khung ngoài (độ rộng, co giãn trong hàng flex); className áp cho ô nhập */
+  wrapperClassName?: string;
 };
 
 /**
@@ -19,7 +21,7 @@ type Props = Omit<React.InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChan
  * Giữ vị trí con trỏ khi chèn dấu chấm, chỉ nhận chữ số.
  */
 export const MoneyInput = React.forwardRef<HTMLInputElement, Props>(function MoneyInput(
-  { value, onChange, donVi = 'đ', className, ...props },
+  { value, onChange, donVi = 'đ', className, wrapperClassName, ...props },
   ref,
 ) {
   const innerRef = React.useRef<HTMLInputElement | null>(null);
@@ -42,7 +44,7 @@ export const MoneyInput = React.forwardRef<HTMLInputElement, Props>(function Mon
   }, [hienThi]);
 
   return (
-    <div className="relative">
+    <div className={cn('relative', wrapperClassName)}>
       <input
         {...props}
         ref={(el) => {

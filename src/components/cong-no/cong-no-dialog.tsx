@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { MoneyInput } from '@/components/ui/money-input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -219,7 +220,7 @@ function DieuChinhForm({ khachThueId, onSuccess, onCancel }: { khachThueId: stri
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
         <div className="space-y-2">
           <Label htmlFor="dcSoTien">Số tiền (VNĐ)</Label>
-          <Input id="dcSoTien" type="number" min={1} value={soTien || ''} onChange={(e) => setSoTien(parseInt(e.target.value) || 0)} required />
+          <MoneyInput id="dcSoTien" value={soTien || null} onChange={(v) => setSoTien(v ?? 0)} required />
         </div>
         <div className="space-y-2">
           <Label htmlFor="dcNgay">Ngày ghi nhận</Label>

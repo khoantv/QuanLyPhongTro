@@ -5,6 +5,7 @@ import { Check, ChevronsUpDown, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { MoneyInput } from '@/components/ui/money-input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { ImageUpload } from '@/components/ui/image-upload';
@@ -307,12 +308,10 @@ export function ThuTienForm({
             </button>
           )}
         </div>
-        <Input
+        <MoneyInput
           id="soTien"
-          type="number"
-          min={1}
-          value={form.soTien || ''}
-          onChange={(e) => { setForm((f) => ({ ...f, soTien: parseInt(e.target.value) || 0 })); setDaNhapSoTien(true); }}
+          value={form.soTien || null}
+          onChange={(v) => { setForm((f) => ({ ...f, soTien: v ?? 0 })); setDaNhapSoTien(true); }}
           required
         />
         {phanBo && form.soTien > 0 && (phanBo.dong.length > 0 || phanBo.tienThua > 0) && (
