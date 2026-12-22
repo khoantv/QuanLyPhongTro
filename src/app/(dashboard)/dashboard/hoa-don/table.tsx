@@ -40,6 +40,7 @@ import {
   Camera,
   Copy,
   Search,
+  ImageIcon,
 } from "lucide-react"
 import {
   ColumnDef,
@@ -166,6 +167,7 @@ type HoaDonTableProps = {
   onDownload: (hoaDon: HoaDon) => void
   onScreenshot: (hoaDon: HoaDon) => void
   onShare: (hoaDon: HoaDon) => void
+  onCopyImage?: (hoaDon: HoaDon) => void
   onPayment: (hoaDon: HoaDon) => void
   onDeleteMultiple?: (ids: string[]) => void
 }
@@ -326,6 +328,12 @@ const createColumns = (props: HoaDonTableProps): ColumnDef<HoaDon>[] => [
             <Copy className="mr-2 h-4 w-4" />
             Sao chép link
           </DropdownMenuItem>
+          {props.onCopyImage && (
+            <DropdownMenuItem onClick={() => props.onCopyImage?.(row.original)}>
+              <ImageIcon className="mr-2 h-4 w-4" />
+              Copy hóa đơn (ảnh)
+            </DropdownMenuItem>
+          )}
           <DropdownMenuItem onClick={() => props.onScreenshot(row.original)}>
             <Camera className="mr-2 h-4 w-4" />
             Xuất PDF

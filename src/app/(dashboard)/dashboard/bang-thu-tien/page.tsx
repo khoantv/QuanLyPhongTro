@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Download, FileText, Loader2, Pencil, RefreshCw, Save, Search, Wallet } from 'lucide-react';
+import { Download, FileText, ImageIcon, Loader2, Pencil, RefreshCw, Save, Search, Wallet } from 'lucide-react';
+import { copyHoaDonTheoId } from '@/lib/hoa-don/anh-hoa-don';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -357,6 +358,13 @@ export default function BangThuTienPage() {
                             {d.hoaDonId && (
                               <Button asChild size="sm" variant="ghost" className="h-7 px-2" title={`Hóa đơn ${d.maHoaDon}`}>
                                 <Link href={`/hoa-don/${d.hoaDonId}`} target="_blank"><FileText className="h-3.5 w-3.5" /></Link>
+                              </Button>
+                            )}
+                            {d.hoaDonId && (
+                              <Button size="sm" variant="ghost" className="h-7 px-2" title={`Copy ảnh hóa đơn ${d.maHoaDon}`}
+                                aria-label={`Copy ảnh hóa đơn ${d.maHoaDon}`}
+                                onClick={() => copyHoaDonTheoId(d.hoaDonId!, d.maHoaDon ?? undefined)}>
+                                <ImageIcon className="h-3.5 w-3.5" />
                               </Button>
                             )}
                           </div>

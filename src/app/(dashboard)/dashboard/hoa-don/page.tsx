@@ -37,6 +37,7 @@ import {
   Camera,
   FileText,
   Copy,
+  ImageIcon,
   RefreshCw,
   Calendar,
   Users,
@@ -47,8 +48,9 @@ import {
 import { HoaDon, HopDong, Phong, KhachThue } from '@/types';
 import { toast } from 'sonner';
 import { ThuTienForm } from '@/components/cong-no/thu-tien-form';
-import html2canvas from 'html2canvas';
+import html2canvas from 'html2canvas-pro';
 import jsPDF from 'jspdf';
+import { copyHoaDonTheoId } from '@/lib/hoa-don/anh-hoa-don';
 
 // Helper functions for form and dialogs
 const getPhongName = (phongId: string | Phong, phongList: Phong[]) => {
@@ -273,6 +275,11 @@ export default function HoaDonPage() {
   const handlePayment = (hoaDon: HoaDon) => {
     setPaymentHoaDon(hoaDon);
     setIsPaymentDialogOpen(true);
+  };
+
+  // Copy ảnh hóa đơn (giống trang hóa đơn công khai) để dán vào Zalo
+  const handleCopyHoaDon = (hoaDon: HoaDon) => {
+    if (hoaDon._id) copyHoaDonTheoId(hoaDon._id, hoaDon.maHoaDon);
   };
 
   const handleCopyLink = (hoaDon: HoaDon) => {
@@ -718,6 +725,7 @@ export default function HoaDonPage() {
             onDownload={handleDownload}
             onScreenshot={handleScreenshot}
             onShare={handleCopyLink}
+            onCopyImage={handleCopyHoaDon}
             onEdit={handleEdit}
             onDelete={handleDelete}
             onDeleteMultiple={handleDeleteMultiple}
@@ -899,6 +907,15 @@ export default function HoaDonPage() {
                       <Copy className="h-3.5 w-3.5 mr-1" />
                       Link
                     </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handleCopyHoaDon(hoaDon)}
+                      className="flex-1"
+                    >
+                      <ImageIcon className="h-3.5 w-3.5 mr-1" />
+                      Ảnh
+                    </Button>
                   </div>
                 </div>
               </Card>
@@ -1074,6 +1091,10 @@ export default function HoaDonPage() {
                 <Button variant="outline" size="sm" onClick={() => handleCopyLink(viewingHoaDon)} className="w-full sm:w-auto">
                   <Copy className="h-3 w-3 md:h-4 md:w-4 mr-2" />
                   Copy link
+                </Button>
+                <Button variant="outline" size="sm" onClick={() => handleCopyHoaDon(viewingHoaDon)} className="w-full sm:w-auto">
+                  <ImageIcon className="h-3 w-3 md:h-4 md:w-4 mr-2" />
+                  Copy hóa đơn
                 </Button>
                 <Button variant="outline" size="sm" onClick={() => handleDownload(viewingHoaDon)} className="w-full sm:w-auto">
                   <Download className="h-3 w-3 md:h-4 md:w-4 mr-2" />
