@@ -13,7 +13,8 @@ import {
   CreditCard,
   ArrowLeft,
   Loader2,
-  QrCode
+  QrCode,
+  Copy
 } from 'lucide-react';
 import { HoaDon, ThanhToan, HopDong, Phong, KhachThue } from '@/types';
 import { toast } from 'sonner';
@@ -94,6 +95,57 @@ const NGAN_HANG = {
   chuTaiKhoan: 'TRUONG VAN KHOAN',
 };
 
+const urlVietQR = (soTien: number, noiDung: string) =>
+  `https://img.vietqr.io/image/${NGAN_HANG.maBin}-${NGAN_HANG.soTaiKhoan}-compact2.png?amount=${soTien}&addInfo=${encodeURIComponent(noiDung)}&accountName=${encodeURIComponent(NGAN_HANG.chuTaiKhoan)}`;
+
+const canvasThanhBlob = (canvas: HTMLCanvasElement) =>
+  new Promise<Blob>((resolve, reject) =>
+    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Không tạo được ảnh'))), 'image/png'));
+
+// Vẽ ảnh VietQR (SVG, cho phép CORS) lên canvas để lấy PNG
+const taoAnhQR = async (url: string): Promise<Blob> => {
+  const img = new Image();
+  img.crossOrigin = 'anonymous';
+  await new Promise<void>((resolve, reject) => {
+    img.onload = () => resolve();
+    img.onerror = () => reject(new Error('Không tải được mã QR'));
+    img.src = url;
+  });
+  const tiLe = 2;
+  const canvas = document.createElement('canvas');
+  canvas.width = (img.naturalWidth || 540) * tiLe;
+  canvas.height = (img.naturalHeight || 640) * tiLe;
+  const ctx = canvas.getContext('2d')!;
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  return canvasThanhBlob(canvas);
+};
+
+// Copy ảnh PNG vào clipboard; trình duyệt không hỗ trợ thì tải file về.
+// Truyền Promise vào ClipboardItem ngay trong thao tác bấm để Safari không chặn.
+const copyAnh = async (taoBlob: () => Promise<Blob>, tenFile: string, ten: string) => {
+  const blobPromise = taoBlob();
+  try {
+    if (!navigator.clipboard?.write || typeof ClipboardItem === 'undefined') throw new Error('khong-ho-tro');
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': blobPromise })]);
+    toast.success(`Đã copy ${ten}. Dán (Ctrl+V) vào Zalo hoặc tin nhắn để gửi.`);
+  } catch (err) {
+    try {
+      const blob = await blobPromise;
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = tenFile;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      toast.info(`Trình duyệt không cho copy ảnh, đã tải ${ten} về máy.`);
+    } catch {
+      console.error('Lỗi copy ảnh:', err);
+      toast.error(`Không copy được ${ten}`);
+    }
+  }
+};
+
 export default function PublicInvoicePage() {
   const params = useParams();
   const hoaDonId = params.id as string;
@@ -133,10 +185,8 @@ export default function PublicInvoicePage() {
     }
   };
 
-  const handleScreenshot = async () => {
-    if (!hoaDon) return;
-    
-    try {
+  // Dựng bản hóa đơn tạm (ẩn) rồi chụp thành canvas — dùng chung cho Xuất PDF và Copy hóa đơn
+  const chupHoaDon = async (hoaDon: HoaDon): Promise<HTMLCanvasElement> => {
       // Tạo element tạm thời để chụp ảnh
       const tempElement = document.createElement('div');
       tempElement.innerHTML = `
@@ -268,6 +318,24 @@ export default function PublicInvoicePage() {
 
       // Xóa element tạm thời
       document.body.removeChild(tempElement);
+      return canvas;
+  };
+
+  const handleCopyHoaDon = () => {
+    if (!hoaDon) return;
+    copyAnh(async () => canvasThanhBlob(await chupHoaDon(hoaDon)), `hoa-don-${hoaDon.maHoaDon}.png`, 'hóa đơn');
+  };
+
+  const handleCopyQR = () => {
+    if (!hoaDon) return;
+    copyAnh(() => taoAnhQR(urlVietQR(conLaiTong(hoaDon), `Thanh toan ${hoaDon.maHoaDon}`)), `qr-${hoaDon.maHoaDon}.png`, 'mã QR');
+  };
+
+  const handleScreenshot = async () => {
+    if (!hoaDon) return;
+
+    try {
+      const canvas = await chupHoaDon(hoaDon);
 
       // Tạo PDF
       const imgData = canvas.toDataURL('image/png');
@@ -340,6 +408,10 @@ export default function PublicInvoicePage() {
               <p className="text-gray-600">Mã hóa đơn: {hoaDon.maHoaDon}</p>
             </div>
             <div className="flex gap-2">
+              <Button variant="outline" onClick={handleCopyHoaDon}>
+                <Copy className="h-4 w-4 mr-2" />
+                Copy hóa đơn
+              </Button>
               <Button variant="outline" onClick={handleScreenshot}>
                 <Camera className="h-4 w-4 mr-2" />
                 Xuất PDF
@@ -511,12 +583,16 @@ export default function PublicInvoicePage() {
                 <CardContent>
                   <div className="space-y-4">
                     {/* QR Code */}
-                    <div className="flex justify-center">
+                    <div className="flex flex-col items-center gap-3">
                       <img
-                        src={`https://img.vietqr.io/image/${NGAN_HANG.maBin}-${NGAN_HANG.soTaiKhoan}-compact2.png?amount=${conLaiTong(hoaDon)}&addInfo=${encodeURIComponent(`Thanh toan ${hoaDon.maHoaDon}`)}&accountName=${encodeURIComponent(NGAN_HANG.chuTaiKhoan)}`}
+                        src={urlVietQR(conLaiTong(hoaDon), `Thanh toan ${hoaDon.maHoaDon}`)}
                         alt="VietQR Code"
                         className="w-full max-w-[280px] border-2 border-gray-200 rounded-lg"
                       />
+                      <Button variant="outline" size="sm" onClick={handleCopyQR}>
+                        <Copy className="h-4 w-4 mr-2" />
+                        Copy mã QR
+                      </Button>
                     </div>
                     
                     {/* Thông tin chuyển khoản */}
