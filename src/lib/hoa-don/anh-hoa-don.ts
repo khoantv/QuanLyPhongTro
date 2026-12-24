@@ -51,16 +51,16 @@ export const NGAN_HANG = {
   chuTaiKhoan: 'TRUONG VAN KHOAN',
 };
 
-// Nội dung chuyển khoản trong mã QR: "Phong 26 T12 2026".
+// Nội dung chuyển khoản trong mã QR, dạng ngắn: "P26 T12 HD20261226" (phòng, tháng, mã hóa đơn).
 // Bỏ dấu, chỉ giữ chữ/số/khoảng trắng (nhiều ngân hàng lọc ký tự đặc biệt) và giới hạn 25 ký tự
-// theo trường "mục đích giao dịch" của chuẩn VietQR — vì vậy không kèm mã hóa đơn.
+// theo trường "mục đích giao dịch" của chuẩn VietQR.
 export const noiDungChuyenKhoan = (hoaDon: HoaDon) => {
-  const maPhong = getPhongName(hoaDon.phong);
-  const phong = maPhong === 'N/A' ? '' : `Phong ${maPhong} `;
-  return `${phong}T${hoaDon.thang} ${hoaDon.nam}`
+  const lamSach = (x: string) => x
     .normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D')
-    .replace(/[^A-Za-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim()
-    .slice(0, 25).trim();
+    .replace(/[^A-Za-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+  const maPhong = getPhongName(hoaDon.phong);
+  const phong = maPhong === 'N/A' ? '' : `P${lamSach(maPhong).replace(/ /g, '')} `;
+  return lamSach(`${phong}T${hoaDon.thang} ${hoaDon.maHoaDon || ''}`).slice(0, 25).trim();
 };
 
 // Dùng thẳng .svg: link .png chuyển hướng (301) sang .svg mà bước chuyển hướng không có header CORS,

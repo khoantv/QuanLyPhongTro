@@ -7,9 +7,10 @@ import Phong from '@/models/Phong';
 import HopDong from '@/models/HopDong';
 import HoaDon from '@/models/HoaDon';
 import ChiSoDienNuoc from '@/models/ChiSoDienNuoc';
-import GiaoDichCongNo from '@/models/GiaoDichCongNo';
 import '@/models/KhachThue';
 import { tinhCongNo } from '@/lib/cong-no';
+import { tinhDaDong } from '@/lib/tinh-da-dong';
+import { taiButToanTheoKhach } from '@/lib/cong-no/so-but-toan';
 import { hoaDonGanNhat, LapHoaDonError, lapHoaDonHangThang, tinhHoaDonHangThang } from '@/lib/hoa-don/lap-hoa-don';
 import { guiZaloTuDong } from '@/lib/hoa-don/gui-zalo';
 import { fmtNgay, kyThuCuaThang } from '@/lib/ky-thu';
@@ -67,32 +68,6 @@ export interface BangThuTien {
 
 const soSanhMaPhong = (a: string, b: string) => a.localeCompare(b, 'vi', { numeric: true });
 
-interface ButToanLean { _id: OID; khachThue: OID; loai: string; soTien: number; hoaDon?: OID | null; ngayTao: Date }
-
-/** Đã đóng / bỏ qua / còn thiếu cho một hóa đơn: các bút toán được tạo sau hóa đơn và trước hóa đơn kế tiếp của khách. */
-function tinhDaDong(hoaDonId: string, butToans: ButToanLean[], canDong: number, noKyTruoc: number) {
-  const idx = butToans.findIndex((b) => b.loai === 'hoaDon' && String(b.hoaDon) === hoaDonId);
-  if (idx < 0) return { daDong: 0, boQua: 0, conThieu: canDong };
-  let daDong = 0;
-  let boQua = 0;
-  let bienDong = 0;
-  // Tiền thừa giữ lại (hóa đơn không khấu trừ): hoàn cho khách từ khoản này không làm khách nợ thêm
-  let giuLai = Math.max(0, noKyTruoc - butToans.slice(0, idx).reduce((s, b) => s + b.soTien, 0));
-  for (let i = idx + 1; i < butToans.length && butToans[i].loai !== 'hoaDon'; i++) {
-    const b = butToans[i];
-    if (b.loai === 'thanhToan') daDong += -b.soTien;
-    if (b.loai === 'boQuaTienThua') boQua += b.soTien;
-    if (b.loai === 'hoanTien') {
-      const tuGiuLai = Math.min(giuLai, b.soTien);
-      giuLai -= tuGiuLai;
-      bienDong += b.soTien - tuGiuLai;
-    } else {
-      bienDong += b.soTien;
-    }
-  }
-  return { daDong, boQua, conThieu: canDong + bienDong };
-}
-
 function trangThaiTheoTien(canDong: number, daDong: number, conThieu: number, han: Date | null): TrangThaiDong {
   if (conThieu <= 0) return 'daDu';
   if (daDong > 0) return 'motPhan';
@@ -131,16 +106,7 @@ export async function dungBangThuTien(toaNhaId: string, thang: number, nam: numb
   const chiSoTheoPhong = new Map(chiSos.map((c) => [String(c.phong), c]));
 
   const khachIds = [...new Set(hoaDons.map((h) => String(h.khachThue?._id)).filter(Boolean))];
-  const butToans = await GiaoDichCongNo.find({ khachThue: { $in: khachIds }, daHuy: false })
-    .select('khachThue loai soTien hoaDon ngayTao')
-    .sort({ ngayTao: 1, _id: 1 })
-    .lean<ButToanLean[]>();
-  const butToanTheoKhach = new Map<string, ButToanLean[]>();
-  for (const b of butToans) {
-    const k = String(b.khachThue);
-    if (!butToanTheoKhach.has(k)) butToanTheoKhach.set(k, []);
-    butToanTheoKhach.get(k)!.push(b);
-  }
+  const butToanTheoKhach = await taiButToanTheoKhach(khachIds);
 
   const dong: DongBangThuTien[] = [];
   for (const phong of phongs) {
@@ -175,9 +141,10 @@ export async function dungBangThuTien(toaNhaId: string, thang: number, nam: numb
         tienPhongLe,
         phiDichVu: phiKhac,
         tienDienNuoc: h.tienDien + h.tienNuoc,
-        noKyTruoc,
+        // Nợ kỳ trước đã chụp lúc lập hóa đơn, trừ phần đã trả bằng khoản thu nộp trước nhưng nhập muộn
+        noKyTruoc: noKyTruoc - kq.noDaTraMuon,
         tienThuaKyTruoc: 0,
-        canDong,
+        canDong: canDong - kq.noDaTraMuon,
         daDong: kq.daDong,
         boQuaTienThua: kq.boQua,
         conThieu: kq.conThieu,
