@@ -39,3 +39,45 @@ export async function noDaTraMuonCuaHoaDon(hoaDon: {
   const canDong = hoaDon.tongCanThanhToan ?? hoaDon.tongTien + noKyTruoc;
   return tinhDaDong(String(hoaDon._id), so, canDong, noKyTruoc).noDaTraMuon;
 }
+
+interface HoaDonCoNo {
+  _id: unknown;
+  noKyTruoc?: number;
+  tongTien: number;
+  tongCanThanhToan?: number;
+}
+
+/**
+ * Trả bản sao các hóa đơn với "Nợ kỳ trước" / "Tổng cần thanh toán" đã trừ phần nợ được trả bằng khoản thu
+ * nộp trước khi lập hóa đơn nhưng nhập muộn (xem tinhDaDong). Chỉ để hiển thị — không ghi vào DB.
+ * `layKhach` trả id khách của hóa đơn. Lỗi khi đọc sổ thì giữ nguyên số đã lưu.
+ */
+export async function apDungNoTraMuon<T extends HoaDonCoNo>(
+  hoaDons: T[],
+  layKhach: (h: T) => unknown,
+): Promise<Array<T & { noDaTraMuon?: number }>> {
+  const canXet = hoaDons.filter((h) => (h.noKyTruoc ?? 0) > 0 && layKhach(h));
+  if (canXet.length === 0) return hoaDons;
+  try {
+    const khachIds = [...new Set(canXet.map((h) => String(layKhach(h))))];
+    const so = await taiButToanTheoKhach(khachIds);
+    return hoaDons.map((h) => {
+      const khach = layKhach(h);
+      const noKyTruoc = h.noKyTruoc ?? 0;
+      if (noKyTruoc <= 0 || !khach) return h;
+      const canDong = h.tongCanThanhToan ?? h.tongTien + noKyTruoc;
+      const tru = tinhDaDong(String(h._id), so.get(String(khach)) ?? [], canDong, noKyTruoc).noDaTraMuon;
+      return tru > 0 ? { ...h, noKyTruoc: noKyTruoc - tru, tongCanThanhToan: canDong - tru, noDaTraMuon: tru } : h;
+    });
+  } catch (err) {
+    console.error('Không tính được nợ trả muộn:', err);
+    return hoaDons;
+  }
+}
+
+/** Id khách của hóa đơn, kể cả khi `khachThue` đã populate. */
+export const khachCuaHoaDon = (h: { khachThue?: unknown }) => {
+  const k = h.khachThue as { _id?: unknown } | string | null | undefined;
+  if (!k) return null;
+  return typeof k === 'object' && '_id' in k ? k._id : k;
+};

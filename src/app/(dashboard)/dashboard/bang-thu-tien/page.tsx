@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Download, FileText, ImageIcon, Loader2, Pencil, RefreshCw, Save, Search, Wallet } from 'lucide-react';
-import { copyHoaDonTheoId } from '@/lib/hoa-don/anh-hoa-don';
+import { Download, FileText, ImageIcon, Loader2, Pencil, QrCode, RefreshCw, Save, Search, Wallet } from 'lucide-react';
+import { copyHoaDonTheoId, copyQRTheoId } from '@/lib/hoa-don/anh-hoa-don';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -365,6 +365,13 @@ export default function BangThuTienPage() {
                                 aria-label={`Copy ảnh hóa đơn ${d.maHoaDon}`}
                                 onClick={() => copyHoaDonTheoId(d.hoaDonId!, d.maHoaDon ?? undefined)}>
                                 <ImageIcon className="h-3.5 w-3.5" />
+                              </Button>
+                            )}
+                            {d.hoaDonId && d.conThieu > 0 && (
+                              <Button size="sm" variant="ghost" className="h-7 px-2" title={`Copy mã QR chuyển khoản ${d.maHoaDon}`}
+                                aria-label={`Copy mã QR chuyển khoản ${d.maHoaDon}`}
+                                onClick={() => copyQRTheoId(d.hoaDonId!, d.maHoaDon ?? undefined)}>
+                                <QrCode className="h-3.5 w-3.5" />
                               </Button>
                             )}
                           </div>
