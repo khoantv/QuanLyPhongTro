@@ -264,3 +264,17 @@ export const taoAnhHoaDonTheoId = async (hoaDonId: string): Promise<Blob> => {
 
 export const copyHoaDonTheoId = (hoaDonId: string, maHoaDon?: string) =>
   copyAnh(() => taoAnhHoaDonTheoId(hoaDonId), `hoa-don-${maHoaDon || hoaDonId}.png`, maHoaDon ? `hóa đơn ${maHoaDon}` : 'hóa đơn');
+
+// Tải hóa đơn theo id rồi vẽ mã VietQR với số tiền còn phải trả (kể cả nợ kỳ trước) — như trang hóa đơn
+export const taoAnhQRTheoId = async (hoaDonId: string): Promise<Blob> => {
+  const res = await fetch(`/api/hoa-don-public/${hoaDonId}`);
+  const kq = await res.json().catch(() => null);
+  if (!res.ok || !kq?.success) throw new Error(kq?.message || 'Không tải được hóa đơn');
+  const hoaDon = kq.data.hoaDon as HoaDon;
+  const soTien = conLaiTong(hoaDon);
+  if (!(soTien > 0)) throw new Error('Hóa đơn đã thanh toán đủ, không cần mã QR');
+  return taoAnhQR(urlVietQR(soTien, noiDungChuyenKhoan(hoaDon)));
+};
+
+export const copyQRTheoId = (hoaDonId: string, maHoaDon?: string) =>
+  copyAnh(() => taoAnhQRTheoId(hoaDonId), `qr-${maHoaDon || hoaDonId}.png`, maHoaDon ? `mã QR ${maHoaDon}` : 'mã QR');

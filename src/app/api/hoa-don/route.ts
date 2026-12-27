@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { apDungNoTraMuon, khachCuaHoaDon } from '@/lib/cong-no/so-but-toan';
 import connectToDatabase from '@/lib/mongodb';
 import HoaDon from '@/models/HoaDon';
 import '@/models/Phong';
@@ -70,12 +71,15 @@ export async function GET(request: NextRequest) {
         };
       };
       const [coTru, khongTru] = await Promise.all([phuongAn(true), phuongAn(false)]);
+      // Hiển thị nợ kỳ trước đã trừ phần được trả bằng khoản thu nhập muộn (không đổi dữ liệu lưu)
+      const [hienThi] = await apDungNoTraMuon([hoaDonObj], khachCuaHoaDon);
+      const noDaTraMuon = (hienThi as { noDaTraMuon?: number }).noDaTraMuon ?? 0;
       return NextResponse.json({
         success: true,
         data: {
-          ...hoaDonObj,
+          ...hienThi,
           tienThuaKyTruoc: truoc?.tienThua ?? 0,
-          noConLaiKyTruoc: truoc?.noConLai ?? 0,
+          noConLaiKyTruoc: Math.max(0, (truoc?.noConLai ?? 0) - noDaTraMuon),
           phuongAnKhauTru: { coTru, khongTru },
         }
       });
@@ -124,7 +128,7 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({
       success: true,
-      data: processedHoaDons,
+      data: await apDungNoTraMuon(processedHoaDons, khachCuaHoaDon),
       pagination: {
         page,
         limit,

@@ -3,6 +3,7 @@ import ZaloMessageLog, { IZaloMessageLog, ZaloLogTrigger, ZaloRecipientType } fr
 import { sendOaMessage } from './client';
 import { isWithinAllowedHours, nextAllowedTime } from './time-gate';
 import { renderInvoiceCard } from './template';
+import { apDungNoTraMuon, khachCuaHoaDon } from '@/lib/cong-no/so-but-toan';
 import { ZaloApiError, ZaloConfigError, TERMINAL_ERROR_CODES } from './errors';
 
 interface SendInvoiceParams {
@@ -38,7 +39,10 @@ export async function sendInvoiceMessage(params: SendInvoiceParams): Promise<IZa
   } = params;
 
   const recipient = { ...khachThue, zaloUserId: recipientZaloUserId };
-  const payload = renderInvoiceCard(hoaDon, recipient, settings, { baseUrl: baseUrl(), tenNhaTro });
+  // Nợ kỳ trước đã trừ phần được trả bằng khoản thu nộp trước khi lập hóa đơn nhưng nhập muộn
+  // Sổ công nợ theo khách đứng tên hóa đơn (người nhận tin có thể là người ở cùng)
+  const [hoaDonHienThi] = await apDungNoTraMuon([hoaDon], (h) => khachCuaHoaDon(h as { khachThue?: unknown }) ?? khachThue._id ?? null);
+  const payload = renderInvoiceCard(hoaDonHienThi, recipient, settings, { baseUrl: baseUrl(), tenNhaTro });
 
   // Helper cập-nhật-hay-tạo-mới
   async function upsertLog(patch: Partial<IZaloMessageLog>): Promise<IZaloMessageLog> {
